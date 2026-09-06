@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Local Tab Grouper Settings</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111318; color: #f3f4f6; }
+      body { margin: 0; padding: 40px; }
+      main { max-width: 600px; margin: auto; }
+      h1 { letter-spacing: -.04em; }
+      p { color: #a7adbb; line-height: 1.5; }
+      label { color: #cbd5e1; display: block; font-size: 13px; font-weight: 700; margin: 22px 0 7px; }
+      input, textarea, select { background: #1c222d; border: 1px solid #3a4353; border-radius: 8px; color: #fff; font: inherit; padding: 11px; width: 100%; }
+      textarea { line-height: 1.45; min-height: 170px; resize: vertical; }
+      .model-row { align-items: center; display: flex; gap: 8px; }
+      .model-row select { flex: 1; }
+      .model-row button { margin-top: 0; white-space: nowrap; }
+      .hint { font-size: 12px; }
+      button { background: #d8e5ff; border: 0; border-radius: 8px; color: #182235; cursor: pointer; font-weight: 800; margin-top: 25px; padding: 11px 16px; }
+      button.secondary { background: #263b4b; color: #c5e7ff; }
+      #saved { color: #82dfa0; margin-left: 10px; }
+      #modelStatus { color: #91a7ca; font-size: 12px; margin: 7px 0 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Local Tab Grouper settings</h1>
+      <p>These settings are stored only in the browser. LM Studio should be running its local server with an OpenAI-compatible API and CORS enabled.</p>
+      <form id="settingsForm">
+        <label for="baseUrl">LM Studio API base URL</label>
+        <input id="baseUrl" type="url" required placeholder="http://localhost:1234/v1" />
+        <p class="hint">Use the base URL only; the extension adds <code>/chat/completions</code> and <code>/models</code>.</p>
+        <label for="model">Loaded model identifier</label>
+        <div class="model-row">
+          <select id="model"><option value="">Load models from LM Studio…</option></select>
+          <button class="secondary" type="button" id="refreshModels">Refresh</button>
+        </div>
+        <p id="modelStatus">The model list is requested from LM Studio when this page opens.</p>
+        <input id="manualModel" type="text" placeholder="Or enter a model identifier manually" />
+        <label for="temperature">Temperature</label>
+        <input id="temperature" type="number" min="0" max="1" step="0.1" value="0.1" />
+        <label for="groupingPrompt">Grouping instructions</label>
+        <textarea id="groupingPrompt" spellcheck="true"></textarea>
+        <p class="hint">Describe the kind of groups you prefer. For example: “Use broad groups such as YouTube, AI, Homelabbing, Work, Shopping, and Personal. Prefer fewer groups and do not split by individual topic unless clearly necessary.”</p>
+        <button type="submit">Save settings</button><span id="saved"></span>
+      </form>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Local Tab Grouper</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">LOCAL AI WORKSPACE</p>
+          <h1>Tab Grouper</h1>
+          <p class="subtitle">Preview a smart organization of your current window before making any changes.</p>
+        </div>
+        <button class="icon-button" id="settingsButton" title="Open settings" aria-label="Open settings">⚙</button>
+      </header>
+
+      <section class="status-card" aria-live="polite">
+        <div class="status-dot" id="statusDot"></div>
+        <div>
+          <strong id="statusTitle">Ready to scan</strong>
+          <p id="statusMessage">LM Studio stays local. Nothing is sent to a cloud service.</p>
+        </div>
+      </section>
+
+      <section class="controls">
+        <button class="primary-button" id="scanButton">Analyze current window</button>
+        <button class="secondary-button hidden" id="pauseButton">Pause</button>
+        <button class="danger-button hidden" id="stopButton">Stop</button>
+        <button class="secondary-button hidden" id="applyButton">Apply groups</button>
+      </section>
+
+      <section class="summary hidden" id="summary"></section>
+      <section class="stream-panel hidden" id="streamPanel">
+        <div class="stream-header"><span>Live model output</span><span id="streamMode">Waiting…</span></div>
+        <pre id="streamOutput"></pre>
+      </section>
+      <section class="groups" id="groups"></section>
+
+      <footer>
+        <span id="modelLabel">Model: loading…</span>
+        <span>Only http(s) tabs are included</span>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

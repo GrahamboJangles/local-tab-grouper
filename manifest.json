@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Local Tab Grouper",
+  "version": "1.0.0",
+  "description": "Use a local LM Studio model to preview and organize tabs into native browser tab groups.",
+  "permissions": ["tabs", "tabGroups", "storage"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "action": {
+    "default_title": "Group tabs with local AI",
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}
