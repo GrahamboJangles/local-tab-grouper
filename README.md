@@ -4,7 +4,7 @@ Local Tab Grouper is a Manifest V3 extension for Chrome, Brave, and other Chromi
 
 ## Features
 
-The extension uses a preview-first workflow, validates the model's compact JSON grouping plan, and decodes the plan locally into group names and tab assignments. The live reasoning trace remains visible in the popup, while the final response is kept compact and decoded locally into the readable plan. The request stays local, grouping is limited to `http` and `https` tabs, every eligible tab is preserved by placing unassigned tabs into an `Other tabs` group, and browser-native group colors are supported. Generation is owned by the background worker, so the popup can be closed and reopened without losing the current job. The extension starts at most one model prediction at a time, streams progress into the popup, and provides Pause and Stop controls. Pause cancels the current request and Resume starts one fresh prediction using the same tab set.
+The extension uses a preview-first workflow, validates the model's compact JSON grouping plan, and decodes the plan locally into group names and tab assignments. **Consolidate all windows** collects eligible tabs from every normal browser window, includes existing native group titles as context for the model, previews the unified plan, and then moves the eligible tabs into the window where the popup was opened before creating the new groups. The live reasoning trace remains visible in the popup, while the final response is kept compact and decoded locally into the readable plan. The request stays local, grouping is limited to `http` and `https` tabs, every eligible tab is preserved by placing unassigned tabs into an `Other tabs` group, and browser-native group colors are supported. Generation is owned by the background worker, so the popup can be closed and reopened without losing the current job. The extension starts at most one model prediction at a time, streams progress into the popup, and provides Pause and Stop controls. Pause cancels the current request and Resume starts one fresh prediction using the same tab set.
 
 ## Setup
 
@@ -14,7 +14,7 @@ The extension uses a preview-first workflow, validates the model's compact JSON 
 4. Open the extension's Settings page and enter the LM Studio base URL, normally `http://localhost:1234/v1`, together with the exact loaded model identifier.
 5. Use the model dropdown to load and select a model returned by LM Studio. The list can be refreshed; a manual model identifier is also supported.
 6. Edit **Grouping instructions** to describe your preferred organization. The default favors broad groups such as YouTube, AI, Homelabbing, Work, Shopping, and Personal, but you can replace it with your own categories and rules.
-7. Open a window containing at least two normal web tabs. Open the extension, choose **Analyze current window**, review the preview, and choose **Apply groups**.
+7. Open a window containing at least two normal web tabs. Open the extension, choose **Analyze current window**, review the preview, and choose **Apply groups**. To merge tabs from every normal window into the current window, choose **Consolidate all windows**, review the preview, and choose **Consolidate into this window**. Browser-internal pages, extension pages, local files, and other non-HTTP(S) tabs are excluded because Chromium does not allow them to be handled like ordinary web tabs.
 
 ## Local API expectation
 

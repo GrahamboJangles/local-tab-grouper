@@ -16,7 +16,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "start-generation") {
-    startGeneration(message.tabs)
+    startGeneration(message.tabs, message.mode || "current-window", message.targetWindowId)
       .then((state) => sendResponse({ ok: true, state }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -32,7 +32,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message?.type === "apply-groups") {
-    applyGroups(message.groups)
+    applyGroups(message.state || { groups: message.groups })
       .then(() => sendResponse({ ok: true }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -45,7 +45,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 });
 
-async function startGeneration(tabs) {
+async function startGeneration(tabs, mode = "current-window", targetWindowId = null) {
   const existing = await getGenerationState();
   if (existing.status === "running") throw new Error("A grouping generation is already running.");
   if (!Array.isArray(tabs) || tabs.length < 2) throw new Error("At least two http(s) tabs are needed to make groups.");
@@ -56,6 +56,8 @@ async function startGeneration(tabs) {
   const state = {
     jobId,
     status: "running",
+    mode,
+    targetWindowId,
     tabs,
     groups: [],
     content: "",
@@ -76,7 +78,7 @@ async function startGeneration(tabs) {
 async function runGeneration(state) {
   const settings = await chrome.storage.local.get(DEFAULTS);
   if (!settings.model || settings.model === "local-model") throw new Error("Choose a loaded LM Studio model in Settings first.");
-  const compactTabs = state.tabs.map(({ id, title, url }) => ({ id, title: title || "Untitled", url }));
+  const compactTabs = state.tabs.map(({ id, title, url, sourceWindowId, existingGroup }) => ({ id, title: title || "Untitled", url, sourceWindowId, existingGroup: existingGroup || null }));
   const prompt = [
     "/no_think",
     "Fast mode: do not explain your reasoning or list your analysis. Decide internally and emit only the compact grouping plan.",
@@ -209,13 +211,23 @@ function validateGroups(result, expectedIds) {
   return groups;
 }
 
-async function applyGroups(groups) {
+async function applyGroups(generation) {
+  const groups = generation?.groups;
   if (!Array.isArray(groups) || !groups.length) throw new Error("There are no groups to apply.");
   const validColors = new Set(["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan"]);
+  const targetWindowId = generation.mode === "all-windows" ? generation.targetWindowId : null;
+  const allIds = [...new Set(groups.flatMap((group) => group.tabIds).filter((id) => Number.isInteger(id)))];
+
+  if (targetWindowId !== null && targetWindowId !== undefined) {
+    const targetWindow = await chrome.windows.get(targetWindowId);
+    if (!targetWindow || targetWindow.type !== "normal") throw new Error("The target window is no longer available.");
+    for (const id of allIds) await chrome.tabs.move(id, { windowId: targetWindowId, index: -1 });
+  }
+
   for (const group of groups) {
     const ids = group.tabIds.filter((id) => Number.isInteger(id));
     if (!ids.length) continue;
-    const groupId = await chrome.tabs.group({ tabIds: ids });
+    const groupId = await chrome.tabs.group({ tabIds: ids, ...(targetWindowId !== null && targetWindowId !== undefined ? { createProperties: { windowId: targetWindowId } } : {}) });
     await chrome.tabGroups.update(groupId, { title: String(group.name || "Grouped tabs").slice(0, 40), color: validColors.has(group.color) ? group.color : "blue", collapsed: false });
   }
 }
