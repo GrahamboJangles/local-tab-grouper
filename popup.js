@@ -93,7 +93,12 @@ async function apply() {
   try {
     const response = await api.runtime.sendMessage({ type: "apply-groups", state: generation });
     if (!response?.ok) throw new Error(response?.error || "Could not apply groups.");
-    setReady(generation.mode === "all-windows" ? "Windows consolidated" : "Groups applied", generation.mode === "all-windows" ? "Eligible tabs are now in this window with native groups." : "Your tabs are now organized in native tab groups.");
+    const skipped = response.result?.skippedIds?.length || 0;
+    const successTitle = generation.mode === "all-windows" ? "Windows consolidated" : "Groups applied";
+    const successMessage = generation.mode === "all-windows"
+      ? (skipped ? `Done. ${skipped} tab${skipped === 1 ? " was" : "s were"} unavailable and left untouched; the remaining tabs were consolidated.` : "Eligible tabs are now in this window with native groups.")
+      : (skipped ? `Groups applied. ${skipped} unavailable tab${skipped === 1 ? " was" : "s were"} skipped.` : "Your tabs are now organized in native tab groups.");
+    setReady(successTitle, successMessage);
     $("#applyButton").classList.add("hidden");
   } catch (error) {
     setError(error.message);

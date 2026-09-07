@@ -33,7 +33,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message?.type === "apply-groups") {
     applyGroups(message.state || { groups: message.groups })
-      .then(() => sendResponse({ ok: true }))
+      .then((result) => sendResponse({ ok: true, result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
@@ -216,18 +216,48 @@ async function applyGroups(generation) {
   if (!Array.isArray(groups) || !groups.length) throw new Error("There are no groups to apply.");
   const validColors = new Set(["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan"]);
   const targetWindowId = generation.mode === "all-windows" ? generation.targetWindowId : null;
+  const skippedIds = [];
+  const availableIds = new Set();
   const allIds = [...new Set(groups.flatMap((group) => group.tabIds).filter((id) => Number.isInteger(id)))];
 
   if (targetWindowId !== null && targetWindowId !== undefined) {
     const targetWindow = await chrome.windows.get(targetWindowId);
     if (!targetWindow || targetWindow.type !== "normal") throw new Error("The target window is no longer available.");
-    for (const id of allIds) await chrome.tabs.move(id, { windowId: targetWindowId, index: -1 });
+    for (const id of allIds) {
+      try {
+        const tab = await chrome.tabs.get(id);
+        await chrome.tabs.move(id, { windowId: targetWindowId, index: -1 });
+        availableIds.add(id);
+      } catch {
+        skippedIds.push(id);
+      }
+    }
+  } else {
+    for (const id of allIds) {
+      try { await chrome.tabs.get(id); availableIds.add(id); } catch { skippedIds.push(id); }
+    }
   }
 
+  let appliedGroups = 0;
   for (const group of groups) {
-    const ids = group.tabIds.filter((id) => Number.isInteger(id));
+    const ids = group.tabIds.filter((id) => Number.isInteger(id) && availableIds.has(id));
     if (!ids.length) continue;
-    const groupId = await chrome.tabs.group({ tabIds: ids, ...(targetWindowId !== null && targetWindowId !== undefined ? { createProperties: { windowId: targetWindowId } } : {}) });
+    let groupId;
+    try {
+      groupId = await chrome.tabs.group({ tabIds: ids, ...(targetWindowId !== null && targetWindowId !== undefined ? { createProperties: { windowId: targetWindowId } } : {}) });
+    } catch {
+      // A large batch can change while it is being grouped. Retry one tab at a time.
+      for (const id of ids) {
+        try {
+          const singleGroupId = await chrome.tabs.group({ tabIds: [id], ...(targetWindowId !== null && targetWindowId !== undefined ? { createProperties: { windowId: targetWindowId } } : {}) });
+          await chrome.tabGroups.update(singleGroupId, { title: String(group.name || "Grouped tabs").slice(0, 40), color: validColors.has(group.color) ? group.color : "blue", collapsed: false });
+          appliedGroups++;
+        } catch { skippedIds.push(id); }
+      }
+      continue;
+    }
     await chrome.tabGroups.update(groupId, { title: String(group.name || "Grouped tabs").slice(0, 40), color: validColors.has(group.color) ? group.color : "blue", collapsed: false });
+    appliedGroups++;
   }
+  return { skippedIds: [...new Set(skippedIds)], movedCount: targetWindowId !== null && targetWindowId !== undefined ? availableIds.size : 0, appliedGroups };
 }
