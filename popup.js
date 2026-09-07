@@ -1,5 +1,6 @@
 const api = globalThis.browser ?? chrome;
 const state = { tabs: [], groups: [] };
+let followLatestOutput = true;
 
 init();
 
@@ -12,6 +13,8 @@ async function init() {
   $("#pauseButton").addEventListener("click", () => sendControl("pause-generation"));
   $("#stopButton").addEventListener("click", () => sendControl("stop-generation"));
   $("#applyButton").addEventListener("click", apply);
+  $("#streamOutput").addEventListener("scroll", handleStreamScroll);
+  $("#streamBottomButton").addEventListener("click", followStreamBottom);
   api.runtime.onMessage.addListener((message) => {
     if (message?.type === "generation-update") renderState(message.state);
   });
@@ -29,6 +32,7 @@ async function scanOrResume() {
 }
 
 async function scan() {
+  resetStreamFollow();
   setBusy("Reading tabs…", "Collecting eligible tabs from the current window.");
   $("#applyButton").classList.add("hidden");
   $("#groups").innerHTML = "";
@@ -44,6 +48,7 @@ async function scan() {
 }
 
 async function consolidateAllWindows() {
+  resetStreamFollow();
   setBusy("Reading all windows…", "Collecting tabs and existing group names from every normal browser window.");
   $("#applyButton").classList.add("hidden");
   $("#groups").innerHTML = "";
@@ -119,6 +124,7 @@ function renderState(generation) {
   const failed = status === "error";
 
   $("#streamOutput").textContent = decodedStreamText(generation, completed);
+  updateStreamScroll();
   $("#streamPanel").classList.toggle("hidden", !generation.content && !running && !paused && !completed && !failed);
   $("#streamMode").textContent = running ? "Decoding plan" : paused ? "Paused" : completed ? "Decoded" : failed ? "Error" : "Idle";
 
@@ -192,6 +198,33 @@ function tryParseGroupingJson(content) {
     if (!match) return null;
     try { return JSON.parse(match[0]); } catch { return null; }
   }
+}
+
+function resetStreamFollow() {
+  followLatestOutput = true;
+  $("#streamBottomButton").classList.add("hidden");
+  $("#streamOutput").scrollTop = $("#streamOutput").scrollHeight;
+}
+
+function handleStreamScroll() {
+  const output = $("#streamOutput");
+  const atBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 24;
+  followLatestOutput = atBottom;
+  $("#streamBottomButton").classList.toggle("hidden", atBottom);
+}
+
+function updateStreamScroll() {
+  const output = $("#streamOutput");
+  if (followLatestOutput) output.scrollTop = output.scrollHeight;
+  const atBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 24;
+  $("#streamBottomButton").classList.toggle("hidden", atBottom);
+}
+
+function followStreamBottom() {
+  followLatestOutput = true;
+  const output = $("#streamOutput");
+  output.scrollTop = output.scrollHeight;
+  $("#streamBottomButton").classList.add("hidden");
 }
 
 function renderGroups() {
